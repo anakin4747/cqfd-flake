@@ -1,0 +1,80 @@
+#compdef cqfd
+
+_cqfd() {
+  local curcontext="$curcontext" state line
+  typeset -A opt_args
+
+  local -a global_opts commands shells
+  global_opts=(
+    '-C[Use the specified working directory]:directory:_directories'
+    '-d[Use directory as cqfd directory]:directory:_directories'
+    '-f[Use file as config file]:file:_files'
+    '-b[Target a specific build flavor]:flavor:->flavors'
+    '-q[Turn on quiet mode]'
+    '--release[Release software]'
+    '-v[Show version]'
+    '--version[Show version]'
+    '-h[Show this help text]'
+    '--help[Show this help text]'
+    '--verbose[Increase the script'\''s verbosity]'
+  )
+
+  shells=(sh ash dash bash ksh zsh csh tcsh fish)
+  commands=(
+    'init:Initialize project build container'
+    'deinit:Deinitialize project build container'
+    'exec:Run command inside build container'
+    'flavors:List flavors from config file'
+    'run:Run command string inside build container'
+    'release:Run command and release software'
+    'shell:Run shell command inside build container'
+    'images:List all cqfd container images'
+    'prune:Remove all cqfd container images'
+    'version:Show version'
+    'help:Show this help text'
+  )
+
+  _arguments -C \
+    $global_opts \
+    '1:command:->command' \
+    '*::args:->args'
+
+  case $state in
+    flavors)
+      local cqfdrc=.cqfdrc
+      local i
+      for (( i=1; i <= ${#words[@]}; i++ )); do
+        if [[ ${words[i]} == -f ]]; then
+          cqfdrc=${words[i+1]}
+        fi
+      done
+      if [[ -f $cqfdrc ]]; then
+        local -a flavors
+        flavors=(${(f)"$(cqfd -f "$cqfdrc" flavors 2>/dev/null)"})
+        _describe -t flavors 'flavor' flavors
+      fi
+      ;;
+    command)
+      _describe -t commands 'cqfd command' commands
+      _describe -t shells 'shell' shells
+      ;;
+    args)
+      case ${words[1]} in
+        run)
+          _arguments '-c[Append args to the default command string]' '*::command:_normal'
+          ;;
+        release)
+          _arguments '-c[Append args to the default command string]' '*::command:_normal'
+          ;;
+        exec)
+          _normal
+          ;;
+        shell|sh|ash|dash|bash|ksh|zsh|csh|tcsh|fish)
+          _normal
+          ;;
+      esac
+      ;;
+  esac
+}
+
+_cqfd "$@"
